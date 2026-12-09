@@ -117,6 +117,21 @@ const result = (id, hasMore = false, total = 45) => ({ waitingSummary: { complet
   list.openDetail(7)
   assert.equal(navigation.at(-1).url, '/pages/cylc/index?id=7')
 
+  // The summary includes pending reservations only, retaining date order without mutating the list.
+  const summaryList = component('pages/nurse/list.vue', helpers).instance
+  summaryList.lists.reservations.records = [
+    { id: 1, status: '预约成功', reservationDate: '2026-12-01' },
+    { id: 2, status: '预约中', reservationDate: null },
+    { id: 3, status: '取消预约', reservationDate: '2026-12-02' },
+    { id: 4, status: '预约中', reservationDate: '2026-12-12' },
+    { id: 5, status: '预约中', reservationDate: '2026-12-10' }
+  ]
+  assert.deepEqual(Array.from(summaryList.summaryRecords, row => row.id), [5, 4, 2])
+  assert.deepEqual(Array.from(summaryList.lists.reservations.records, row => row.id), [1, 2, 3, 4, 5])
+  summaryList.lists.reservations.records[4].status = '预约成功'
+  assert.deepEqual(Array.from(summaryList.summaryRecords, row => row.id), [4, 2], 'Confirmed entries leave the summary')
+  summaryList.lists.reservations.records = [{ id: 6, status: '预约成功' }, { id: 7, status: '取消预约' }]
+  assert.equal(summaryList.summaryRecords.length, 0, 'No completed or cancelled entries in an empty pending summary')
   // Reminder polling is limited to visible staff reservations; no hidden-page timers.
   const reminderJobs = [], reminderTimers = new Map(), stoppedTimers = []
   let timerId = 0, midnightReloads = 0

@@ -80,7 +80,7 @@
 		</view>
 		<view v-if="summaryOpen" class="summary-mask" @tap="closeReservationSummary">
 			<view class="summary-panel" @tap.stop>
-				<view class="summary-heading"><view><text class="summary-title">预约汇总列表</text><text class="summary-caption">共 {{ summaryRecords.length }} 条，按预约日期先后排列</text></view><text class="summary-close" @tap="closeReservationSummary">关闭</text></view>
+				<view class="summary-heading"><view><text class="summary-title">预约汇总列表</text><text class="summary-caption">预约中共 {{ summaryRecords.length }} 条，按预约日期先后排列</text></view><text class="summary-close" @tap="closeReservationSummary">关闭</text></view>
 				<scroll-view class="summary-scroll" scroll-y="true" :show-scrollbar="true">
 					<view v-for="record in summaryRecords" :key="record.id" class="summary-card">
 						<view class="summary-table">
@@ -94,7 +94,7 @@
 							<view class="summary-table-row summary-table-row--last"><text class="summary-table-label">特殊要求</text><text class="summary-table-value summary-table-value--multiline">{{ record.specialNeeds || '' }}</text></view>
 						</view>
 					</view>
-					<view v-if="!summaryRecords.length" class="summary-empty">当前没有已加载的预约</view>
+					<view v-if="!summaryRecords.length" class="summary-empty">当前没有预约中的记录</view>
 				</scroll-view>
 			</view>
 		</view>
@@ -143,7 +143,7 @@
 		computed: {
 			currentList() { return this.lists[this.activeTab] },
 			summaryRecords() {
-				return this.lists.reservations.records.slice().sort((a, b) => {
+				return this.lists.reservations.records.filter(record => record.status === '预约中').sort((a, b) => {
 					const dateA = a.reservationDate || '9999-99-99', dateB = b.reservationDate || '9999-99-99'
 					if (dateA !== dateB) return dateA < dateB ? -1 : 1
 					const createdA = a.createdAt || '', createdB = b.createdAt || ''

@@ -1001,3 +1001,13 @@ curl -fsS --resolve gzitwmkfk.cn:443:127.0.0.1 https://gzitwmkfk.cn/api/health
 - pages/nurse/list.vue在汇总计算中仅保留status为“预约中”的记录，排除预约成功、取消预约和无状态记录。保留预约日期排序、空日期排末尾及现有搜索/筛选下已加载记录范围；不修改原预约列表数据和整体平均约床统计。
 - 汇总条数文案标明“预约中”，无符合记录时显示“当前没有预约中的记录”。补充混合状态、日期排序、不改变原列表、确认成功后排除和无预约中记录的回归验证；server/tests/reservation-frontend.cjs及git diff --check通过。
 - 本次仅完成源码调整，尚未发布到服务器或同步GitHub。
+## 2026-12-09 汇总列表仅展示预约中（正式发布）
+
+- 用户授权发布；发布前fetch确认GitHub main为ff8fa0e，本地仅有本次修改。实际部署源码11385c423c2222ad7148aa5bf0763e9d3fbd5b6f；前端回归、11个Vue页面模板检查、diff检查通过。
+- 从本次已提交源码全新构建tmp/h5-pending-summary-release-20261209-11385c4，未复用旧构建。只有原患者页面JS和二维码图片体积提示。汇总限定预约中，人数与空状态同步；预约成功/取消预约排除，日期排序及原列表筛选、统计保持原逻辑。
+- 发布包54文件，SHA256 6510d8646883b5cd03c4a0a896f5d8f84abd35f394c1b68f0f2e4dabd36bcf50；服务器暂存/home/ubuntu/rehab-release-20261209-reservation-table-pending-11385c4。使用deploy/release-reservation-table.sh仅替换H5，后端代码逐文件cmp一致。
+- 2026-12-09 18:48:47（Asia/Shanghai）发布到https://gzitwmkfk.cn，目录/opt/rehab-app/server/public。程序回退备份/root/rehab-code-release-20261209-184847-reservation-table；发布前完整备份/var/backups/rehab/rehab-20261209-184847.tar.gz，发布后/var/backups/rehab/rehab-20261209-184920.tar.gz（权限600）。
+- 发布前后数据快照全部一致：3账号、4患者、4报告分享、2出院流程、4住院号登记、11床位预约；原报告、固定文档、环境配置和密钥保留。预约/报告/流程、登录与验证码、字段隐私、提醒、全局平均时长等线上核验全部通过，无业务写入。
+- 本地及正式站点390×844手机视口拦截模拟接口验证：14条混合状态仅展示12条预约中（96个字段行），人数正确、预约日期排序正常、可滚动到底部，最后字段可见且无页面错误；模拟接口不修改真实数据。公网HTTPS独立核对首页及所有JS与新构建逐字节一致，health正常。
+- 发布后备份重启应用的瞬间首次本机健康探测遇到尚未监听；后续本机和公网复核均正常。18:50:45北京时间rehab-web/caddy/mariadb/rehab-backup.timer均active；备份Result=success、ExecMainStatus=0，下次自动备份2026-12-10 03:00北京时间。
+- 正式发布成功。源码及本条发布记录通过普通push同步GitHub main，推送后独立检查main及部署源码提交的可达性；凭据、业务资料、配置、备份与构建均不入库。

@@ -80,11 +80,19 @@
 		</view>
 		<view v-if="summaryOpen" class="summary-mask" @tap="closeReservationSummary">
 			<view class="summary-panel" @tap.stop>
-				<view class="summary-heading"><view><text class="summary-title">预约汇总列表</text><text class="summary-caption">当前已加载 {{ summaryRecords.length }} 条，按预约日期先后排列</text></view><text class="summary-close" @tap="closeReservationSummary">关闭</text></view>
-				<scroll-view class="summary-scroll" scroll-y>
+				<view class="summary-heading"><view><text class="summary-title">预约汇总列表</text><text class="summary-caption">共 {{ summaryRecords.length }} 条，按预约日期先后排列</text></view><text class="summary-close" @tap="closeReservationSummary">关闭</text></view>
+				<scroll-view class="summary-scroll" scroll-y="true" :show-scrollbar="true">
 					<view v-for="record in summaryRecords" :key="record.id" class="summary-card">
-						<view class="summary-date">预约日期：{{ record.reservationDate || '' }}</view>
-						<view class="summary-fields"><text>姓名：{{ record.name || '' }}</text><text>性别：{{ record.gender || '' }}</text><text>年龄：{{ record.age == null ? '' : record.age }}</text><text>诊断：{{ record.diagnosis || '' }}</text><text>管道：{{ formatSummaryTubes(record) }}</text><text>电话：{{ record.phone || '' }}</text><text class="summary-special">特殊要求：{{ record.specialNeeds || '' }}</text></view>
+						<view class="summary-table">
+							<view class="summary-table-row"><text class="summary-table-label">预约日期</text><text class="summary-table-value">{{ record.reservationDate || '' }}</text></view>
+							<view class="summary-table-row"><text class="summary-table-label">姓名</text><text class="summary-table-value">{{ record.name || '' }}</text></view>
+							<view class="summary-table-row"><text class="summary-table-label">性别</text><text class="summary-table-value">{{ record.gender || '' }}</text></view>
+							<view class="summary-table-row"><text class="summary-table-label">年龄</text><text class="summary-table-value">{{ record.age == null ? '' : record.age }}</text></view>
+							<view class="summary-table-row"><text class="summary-table-label">诊断</text><text class="summary-table-value">{{ record.diagnosis || '' }}</text></view>
+							<view class="summary-table-row"><text class="summary-table-label">管道</text><text class="summary-table-value">{{ formatSummaryTubes(record) }}</text></view>
+							<view class="summary-table-row"><text class="summary-table-label">电话</text><text class="summary-table-value">{{ record.phone || '' }}</text></view>
+							<view class="summary-table-row summary-table-row--last"><text class="summary-table-label">特殊要求</text><text class="summary-table-value summary-table-value--multiline">{{ record.specialNeeds || '' }}</text></view>
+						</view>
 					</view>
 					<view v-if="!summaryRecords.length" class="summary-empty">当前没有已加载的预约</view>
 				</scroll-view>
@@ -416,17 +424,20 @@
 	.record-action[disabled] { color: #9ba5b1; background: #f0f2f5; }
 	.repeat-tag { padding: 4rpx 16rpx; border-radius: 8rpx; color: #1677ed; background: #edf5ff; font-size: 25rpx; }
 	.summary-mask { position: fixed; z-index: 90; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24rpx; background: rgba(0,0,0,.48); }
-	.summary-panel { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 720rpx; max-height: 88vh; padding: 26rpx; border-radius: 18rpx; background: #f5f6f8; }
+	.summary-panel { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 720rpx; height: 88vh; padding: 26rpx; overflow: hidden; border-radius: 18rpx; background: #f5f6f8; }
 	.summary-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding-bottom: 20rpx; }
 	.summary-title, .summary-caption { display: block; }
 	.summary-title { color: #253344; font-size: 32rpx; font-weight: 600; }
 	.summary-caption { margin-top: 8rpx; color: #718096; font-size: 23rpx; }
 	.summary-close { flex-shrink: 0; padding: 12rpx 18rpx; color: #1677ed; font-size: 26rpx; }
-	.summary-scroll { min-height: 0; flex: 1; }
-	.summary-card { margin-bottom: 16rpx; padding: 20rpx; border-radius: 12rpx; background: #fff; }
-	.summary-date { padding-bottom: 12rpx; border-bottom: 1rpx solid #edf0f2; color: #1677ed; font-size: 27rpx; font-weight: 600; }
-	.summary-fields { display: flex; flex-direction: column; gap: 8rpx; padding-top: 12rpx; color: #4d5a68; font-size: 25rpx; line-height: 36rpx; }
-	.summary-special { white-space: pre-wrap; word-break: break-word; }
+	.summary-scroll { display: block; height: 0; min-height: 0; flex: 1; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+	.summary-card { margin-bottom: 18rpx; overflow: hidden; border: 1rpx solid #e6ebf0; border-radius: 10rpx; background: #fff; }
+	.summary-table { width: 100%; }
+	.summary-table-row { display: flex; align-items: stretch; border-bottom: 1rpx solid #e9edf2; }
+	.summary-table-row--last { border-bottom: 0; }
+	.summary-table-label { display: flex; align-items: center; flex: 0 0 150rpx; box-sizing: border-box; padding: 14rpx 16rpx; color: #526273; background: #f4f7fa; font-size: 25rpx; line-height: 36rpx; }
+	.summary-table-value { display: flex; align-items: center; flex: 1; min-width: 0; box-sizing: border-box; padding: 14rpx 18rpx; color: #344253; font-size: 25rpx; line-height: 36rpx; word-break: break-all; }
+	.summary-table-value--multiline { white-space: pre-wrap; }
 	.summary-empty { padding: 80rpx 20rpx; color: #8a96a3; text-align: center; }
 	.reservation-dialog-mask { position: fixed; z-index: 100; inset: 0; display: flex; align-items: center; justify-content: center; padding: 32rpx; background: rgba(0,0,0,.45); }
 	.reservation-dialog { box-sizing: border-box; width: 100%; max-width: 640rpx; max-height: 85vh; overflow-y: auto; padding: 32rpx; border-radius: 20rpx; background: #fff; }

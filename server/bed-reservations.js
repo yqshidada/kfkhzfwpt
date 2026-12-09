@@ -111,7 +111,7 @@ async function hasPendingReservation(pool, form, fingerprint) {
 function savedTubeTypes(value) {
   try { const list = typeof value === 'string' ? JSON.parse(value) : value; return Array.isArray(list) ? list.filter(item => typeof item === 'string') : [] } catch (_) { return [] }
 }
-function mapReservation(row, detail = false) {
+function mapReservation(row, detail = false, summary = false) {
   const createdMs = Number(row.created_at_ms)
   const confirmedMs = row.confirmed_at_ms == null ? null : Number(row.confirmed_at_ms)
   return {
@@ -125,6 +125,7 @@ function mapReservation(row, detail = false) {
     cancelledAt: row.cancelled_at_ms == null ? null : new Date(Number(row.cancelled_at_ms)).toISOString(),
     confirmedAt: confirmedMs == null ? null : new Date(confirmedMs).toISOString(),
     waitingDays: confirmedMs == null || row.cancelled_at_ms != null ? null : Math.max(0, confirmedMs - createdMs) / DAY_MS,
+    ...(summary ? { diagnosis: row.diagnosis || '', tubeTypes: savedTubeTypes(row.tube_types), otherTube: row.other_tube || '', specialNeeds: row.special_needs || '' } : {}),
     ...(detail ? { doctor: row.doctor || '', tubeTypes: savedTubeTypes(row.tube_types), otherTube: row.other_tube || '', diagnosis: row.diagnosis, specialNeeds: row.special_needs || '', idCard: decryptIdCard(row.id_card_encrypted, row.request_id) } : {})
   }
 }
@@ -262,14 +263,14 @@ function registerReservationRoutes(app, { getPool, requireAuth, captcha = create
       const pageClauses = cursor === null ? clauses : clauses.concat('id < ?')
       const pageValues = cursor === null ? values : values.concat(cursor)
       const pageWhere = pageClauses.length ? ' WHERE ' + pageClauses.join(' AND ') : ''
-      ;[rows] = await connection.execute('SELECT id, name, gender, age, phone, reservation_date, repeat_reservation, created_at_ms, confirmed_at_ms, cancelled_at_ms, staff_note, staff_note_version, staff_note_updated_at_ms FROM bed_reservations' + pageWhere + ' ORDER BY id DESC LIMIT ' + (limit + 1), pageValues)
+      ;[rows] = await connection.execute('SELECT id, name, gender, age, phone, diagnosis, tube_types, other_tube, special_needs, reservation_date, repeat_reservation, created_at_ms, confirmed_at_ms, cancelled_at_ms, staff_note, staff_note_version, staff_note_updated_at_ms FROM bed_reservations' + pageWhere + ' ORDER BY id DESC LIMIT ' + (limit + 1), pageValues)
       await connection.commit()
     } catch (error) {
       await connection.rollback()
       throw error
     } finally { connection.release() }
     const hasMore = rows.length > limit
-    const items = rows.slice(0, limit).map(row => mapReservation(row))
+    const items = rows.slice(0, limit).map(row => mapReservation(row, false, true))
     res.json({ items, total, waitingSummary, reminderDate, hasMore, nextCursor: hasMore ? items[items.length - 1].id : null })
   }))
   // Staff-only, aggregate-only in-site reminders. No SMS or external notifications.

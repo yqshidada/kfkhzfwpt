@@ -140,9 +140,9 @@ function shortToken(id) {
         assert.equal(value.total, Number((await db.query('SELECT COUNT(*) AS n FROM bed_reservations WHERE ' + condition))[0][0].n))
       }
       for (const item of value.items) {
-        assert.equal(item.specialNeeds, undefined); assert.equal(item.diagnosis, undefined);
+        assert.equal(typeof item.specialNeeds, 'string'); assert.equal(typeof item.diagnosis, 'string');
         assert.equal(item.idCard, undefined); assert.equal(item.identity_fingerprint, undefined)
-        assert.equal(item.doctor, undefined); assert.equal(item.tubeTypes, undefined); assert.equal(item.otherTube, undefined)
+        assert.equal(item.doctor, undefined); assert.ok(Array.isArray(item.tubeTypes)); assert.equal(typeof item.otherTube, 'string')
         if (status) assert.equal(item.status, status)
       }
     }

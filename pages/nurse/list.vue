@@ -29,7 +29,7 @@
 			<picker class="status-picker" :range="reservationStatusOptions" :value="reservationStatusIndex" @change="handleStatusChange">
 				<view class="status-select"><text>{{ reservationStatusOptions[reservationStatusIndex] }}</text><view class="status-select-arrow" aria-hidden="true"></view></view>
 			</picker>
-			<text class="reservation-count">{{ currentList.total === null ? (currentList.loading ? '人数统计中...' : '人数：—') : '共 ' + currentList.total + ' 人' }}</text>
+			<view class="reservation-filter-actions"><text class="reservation-count">{{ currentList.total === null ? (currentList.loading ? '人数统计中...' : '人数：—') : '共 ' + currentList.total + ' 人' }}</text><button class="summary-open-button" size="mini" :disabled="!currentList.records.length" @tap="openReservationSummary">汇总列表</button></view>
 		</view>
 		<view v-if="activeTab === 'reservations' && currentList.reminderOnly" class="reminder-filter">
 			<text>仅查看明日预约（不含已取消）</text><text class="reminder-clear" @tap="clearReminderFilter">查看全部日期</text>
@@ -78,6 +78,18 @@
 			<text v-else-if="currentList.hasMore">继续下滑加载更多</text>
 			<text v-else>没有更多记录了</text>
 		</view>
+		<view v-if="summaryOpen" class="summary-mask" @tap="closeReservationSummary">
+			<view class="summary-panel" @tap.stop>
+				<view class="summary-heading"><view><text class="summary-title">预约汇总列表</text><text class="summary-caption">当前已加载 {{ summaryRecords.length }} 条，按预约日期先后排列</text></view><text class="summary-close" @tap="closeReservationSummary">关闭</text></view>
+				<scroll-view class="summary-scroll" scroll-y>
+					<view v-for="record in summaryRecords" :key="record.id" class="summary-card">
+						<view class="summary-date">预约日期：{{ record.reservationDate || '' }}</view>
+						<view class="summary-fields"><text>姓名：{{ record.name || '' }}</text><text>性别：{{ record.gender || '' }}</text><text>年龄：{{ record.age == null ? '' : record.age }}</text><text>诊断：{{ record.diagnosis || '' }}</text><text>管道：{{ formatSummaryTubes(record) }}</text><text>电话：{{ record.phone || '' }}</text><text class="summary-special">特殊要求：{{ record.specialNeeds || '' }}</text></view>
+					</view>
+					<view v-if="!summaryRecords.length" class="summary-empty">当前没有已加载的预约</view>
+				</scroll-view>
+			</view>
+		</view>
 		<view v-if="rebookTarget" class="reservation-dialog-mask" @tap="closeRebook">
 			<view class="reservation-dialog" @tap.stop>
 				<text class="dialog-title">再次预约</text>
@@ -111,7 +123,7 @@
 	export default {
 		data() {
 			return {
-				selectFlow: false, noteEditors: {},
+				selectFlow: false, noteEditors: {}, summaryOpen: false,
 				actionBusy: false, rebookTarget: null, rebookDate: '', rebookError: '', rebookRequestId: '', minimumRebookDate: beijingDate(),
 				reminders: { date: '', total: 0, loading: false, error: '', version: 0 },
 				activeTab: 'patients',
@@ -122,6 +134,14 @@
 		},
 		computed: {
 			currentList() { return this.lists[this.activeTab] },
+			summaryRecords() {
+				return this.lists.reservations.records.slice().sort((a, b) => {
+					const dateA = a.reservationDate || '9999-99-99', dateB = b.reservationDate || '9999-99-99'
+					if (dateA !== dateB) return dateA < dateB ? -1 : 1
+					const createdA = a.createdAt || '', createdB = b.createdAt || ''
+					return createdA === createdB ? Number(a.id) - Number(b.id) : createdA < createdB ? -1 : 1
+				})
+			},
 			reservationStatusIndex() { return Math.max(0, this.reservationStatusOptions.indexOf(this.lists.reservations.status)) }
 		},
 		onLoad(query = {}) {
@@ -277,6 +297,9 @@
 				this.lists.reservations.status = status
 				return this.reload()
 			},
+			openReservationSummary() { if (this.activeTab === 'reservations' && this.currentList.records.length) this.summaryOpen = true },
+			closeReservationSummary() { this.summaryOpen = false },
+			formatSummaryTubes(record) { return (Array.isArray(record.tubeTypes) ? record.tubeTypes : []).concat(record.otherTube ? [record.otherTube] : []).join('、') },
 			formatReservationTime,
 			formatWaitingDays,
 			formatDate(value) { return value ? String(value).replace('T', ' ').slice(0, 19) : '' },
@@ -379,7 +402,11 @@
 	.reservation-filters { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; margin-bottom: 22rpx; }
 	.status-picker { flex: 0 1 280rpx; }
 	.status-select { display: flex; align-items: center; padding: 0 20rpx; color: #344253; font-size: 27rpx; }
+	.reservation-filter-actions { display: flex; align-items: center; gap: 16rpx; }
 	.reservation-count { flex-shrink: 0; color: #607080; font-size: 27rpx; line-height: 40rpx; }
+	.summary-open-button { margin: 0; padding: 0 18rpx; border-radius: 8rpx; color: #1677ed; background: #eaf3ff; font-size: 25rpx; line-height: 56rpx; white-space: nowrap; }
+	.summary-open-button::after { border: 0; }
+	.summary-open-button[disabled] { color: #9ba5b1; background: #f0f2f5; }
 
 	.record-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 18rpx; margin-top: 22rpx; padding-top: 18rpx; border-top: 1rpx solid #edf0f2; }
 	.record-action { margin: 0; padding: 0 22rpx; font-size: 25rpx; line-height: 58rpx; border-radius: 8rpx; }
@@ -388,6 +415,19 @@
 	.delete-action { color: #d44949; background: #fff1f0; }
 	.record-action[disabled] { color: #9ba5b1; background: #f0f2f5; }
 	.repeat-tag { padding: 4rpx 16rpx; border-radius: 8rpx; color: #1677ed; background: #edf5ff; font-size: 25rpx; }
+	.summary-mask { position: fixed; z-index: 90; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24rpx; background: rgba(0,0,0,.48); }
+	.summary-panel { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 720rpx; max-height: 88vh; padding: 26rpx; border-radius: 18rpx; background: #f5f6f8; }
+	.summary-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding-bottom: 20rpx; }
+	.summary-title, .summary-caption { display: block; }
+	.summary-title { color: #253344; font-size: 32rpx; font-weight: 600; }
+	.summary-caption { margin-top: 8rpx; color: #718096; font-size: 23rpx; }
+	.summary-close { flex-shrink: 0; padding: 12rpx 18rpx; color: #1677ed; font-size: 26rpx; }
+	.summary-scroll { min-height: 0; flex: 1; }
+	.summary-card { margin-bottom: 16rpx; padding: 20rpx; border-radius: 12rpx; background: #fff; }
+	.summary-date { padding-bottom: 12rpx; border-bottom: 1rpx solid #edf0f2; color: #1677ed; font-size: 27rpx; font-weight: 600; }
+	.summary-fields { display: flex; flex-direction: column; gap: 8rpx; padding-top: 12rpx; color: #4d5a68; font-size: 25rpx; line-height: 36rpx; }
+	.summary-special { white-space: pre-wrap; word-break: break-word; }
+	.summary-empty { padding: 80rpx 20rpx; color: #8a96a3; text-align: center; }
 	.reservation-dialog-mask { position: fixed; z-index: 100; inset: 0; display: flex; align-items: center; justify-content: center; padding: 32rpx; background: rgba(0,0,0,.45); }
 	.reservation-dialog { box-sizing: border-box; width: 100%; max-width: 640rpx; max-height: 85vh; overflow-y: auto; padding: 32rpx; border-radius: 20rpx; background: #fff; }
 	.dialog-title { display: block; color: #253344; font-size: 34rpx; font-weight: 600; }

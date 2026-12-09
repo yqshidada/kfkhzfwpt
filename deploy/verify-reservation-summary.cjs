@@ -28,7 +28,7 @@ function request(route, { method = 'GET', body, token } = {}) {
   assert.equal(names.length,1);const local=fs.readFileSync(app+'/public/static/js/'+names[0])
   const page=await request('/static/js/'+names[0]);assert.equal(page.status,200);assert.equal(page.bytes.compare(local),0)
   const bundle=local.toString('utf8').replace(/\\u([0-9a-f]{4})/gi,(_,c)=>String.fromCharCode(parseInt(c,16)))
-  for(const text of ['汇总列表','预约汇总列表','诊断','管道','特殊要求','当前已加载','formatSummaryTubes','9999-99-99'])assert.ok(bundle.includes(text),'Missing summary UI behavior: '+text)
+  for(const text of ['汇总列表','预约汇总列表','预约日期','姓名','性别','年龄','诊断','管道','电话','特殊要求','summary-table-row','summary-table-label','summary-table-value','summary-scroll','formatSummaryTubes','9999-99-99'])assert.ok(bundle.includes(text),'Missing reservation table or scrolling UI: '+text)
   console.log('PASS: authenticated bounded page provides summary fields without ID/nurse notes; exact HTTPS bundle contains one-click date-sorted summary; zero business writes')
 })().catch(error=>{console.error('Reservation summary verification failed:',error.code||error.name);process.exitCode=1})
 
